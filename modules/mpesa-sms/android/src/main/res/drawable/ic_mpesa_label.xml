@@ -1,0 +1,11 @@
+<!-- assets/logo.svg in one colour, as Android asks of notification icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp" android:height="24dp"
+  android:viewportWidth="201" android:viewportHeight="201">
+  <group android:translateX="18" android:translateY="6">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M0 52 103 0 165 33V57L70 105V75L132 43 103 27 40 60V71Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M0 88 25 75 40 83V107Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M0 125 25 112 55 127 140 81 165 94 55 152Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M56 162 140 120 165 133 56 189Z" />
+  </group>
+</vector>

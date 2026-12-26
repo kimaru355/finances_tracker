@@ -1,0 +1,30 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.mpesasms'
+version = '1.0.0'
+
+// The emulator can only send from a number, so test builds accept one extra sender.
+def testSender = (findProperty('mpesaTestSender') ?: '').toString()
+
+android {
+  namespace 'expo.modules.mpesasms'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+  buildFeatures {
+    buildConfig true
+  }
+  buildTypes {
+    debug { buildConfigField 'String', 'TEST_SENDER', '"6505551212"' }
+    release { buildConfigField 'String', 'TEST_SENDER', "\"${testSender}\"" }
+  }
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  implementation 'androidx.core:core:1.17.0'
+}
