@@ -3,7 +3,7 @@
     "name": "Finance Tracker",
     "slug": "finance-tracker",
     "scheme": "financetracker",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,6 +12,7 @@
     ],
     "android": {
       "package": "com.kimaru355.financetracker",
+      "versionCode": 10000,
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
@@ -65,6 +66,7 @@
         }
       ],
       "./plugins/with-offline-release",
+      "./plugins/with-release-signing",
       "./plugins/with-windows-long-paths",
       "@react-native-community/datetimepicker"
     ],

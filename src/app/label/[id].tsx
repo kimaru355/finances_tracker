@@ -8,7 +8,7 @@ import { getTransaction } from '../../data/transactions';
 import { useQuery } from '../../platform/database';
 import { label } from '../../platform/messages';
 import { PurposePicker } from '../../ui/PurposePicker';
-import { kindName, nameOf } from '../../ui/describe';
+import { howPaid, nameOf } from '../../ui/describe';
 import { Button, Chip, Empty, Screen, Section, T, Toggle } from '../../ui/kit';
 import { fonts } from '../../ui/theme';
 
@@ -41,7 +41,7 @@ export default function LabelOne() {
         <T style={{ fontFamily: fonts.display, fontSize: 36, lineHeight: 44 }}>{formatKsh(transaction.amount)}</T>
         <T variant="strong">{incoming ? 'from' : 'to'} {name}</T>
         <T variant="small" muted>
-          {kindName(transaction)}{transaction.partyDetail ? ` ${transaction.partyDetail}` : ''}, {longDay(dayOf(transaction.occurredAt)).replace(/^(Today|Yesterday)$/, (day) => day.toLowerCase())} at {clock(transaction.occurredAt)}
+          {howPaid(transaction)}, {longDay(dayOf(transaction.occurredAt)).replace(/^(Today|Yesterday)$/, (day) => day.toLowerCase())} at {clock(transaction.occurredAt)}
         </T>
       </View>
       <Section title={incoming ? 'Where is it from?' : 'What was it for?'}>

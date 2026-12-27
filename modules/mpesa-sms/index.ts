@@ -1,6 +1,8 @@
 import { requireNativeModule } from 'expo';
 
 export interface InboxMessage {
+  /** Sender name as the phone shows it, such as MPESA or KCB. */
+  sender: string;
   body: string;
   receivedAt: number;
 }
@@ -16,7 +18,7 @@ export interface LabelRequest {
 interface MpesaSmsNative {
   /** While false, incoming messages are dropped before any JavaScript starts. */
   setListening(enabled: boolean): void;
-  /** Messages from M-Pesa received after `since`, oldest first. */
+  /** Messages from M-Pesa and the supported banks received after `since`, oldest first. */
   readInbox(since: number): Promise<InboxMessage[]>;
   showLabelRequest(request: LabelRequest): void;
   cancelLabelRequest(transactionId: number): void;

@@ -99,7 +99,7 @@ export default function Home() {
           {data.empty ? (
             <Empty
               title="Nothing recorded yet"
-              detail={settings.mode === 'auto' ? 'Your next M-Pesa payment will appear here by itself. You can also add cash spending.' : 'Add what you spend and receive to see where your money goes.'}
+              detail={settings.mode === 'auto' ? 'Your next M-Pesa or bank payment will appear here by itself. You can also add cash spending.' : 'Add what you spend and receive to see where your money goes.'}
             />
           ) : (
             <Section title="Where it went">

@@ -16,7 +16,8 @@ export interface Layout {
 }
 
 const AMOUNT = String.raw`Ksh\.?\s?(?<amount>[\d,]+(?:\.\d{1,2})?)`;
-const WHEN = String.raw`on (?<date>\d{1,2}/\d{1,2}/\d{2,4}) at (?<time>\d{1,2}:\d{2}\s?[AP]M)`;
+// Some messages, such as those from Ziidi, leave out the "at".
+const WHEN = String.raw`on (?<date>\d{1,2}/\d{1,2}/\d{2,4}) (?:at )?(?<time>\d{1,2}:\d{2}\s?[AP]M)`;
 const layout = (...parts: string[]) => new RegExp(`^${parts.join('')}`, 'i');
 
 export const LAYOUTS: Layout[] = [
@@ -70,6 +71,13 @@ export const LAYOUTS: Layout[] = [
     kind: 'deposit', direction: 'none',
     pattern: layout(WHEN, String.raw`\s?Give `, AMOUNT, String.raw` cash to (?<name>.+?)\.? New M-PESA balance`),
     party: (g) => party.agent(g.name, null),
+  },
+  // Any other wording for moving money to or from these two. Last, and within one sentence, so that a
+  // payment is never mistaken for a transfer because of a name or an advert.
+  {
+    kind: 'transfer', direction: 'none',
+    pattern: layout(String.raw`[^.]*?`, AMOUNT, String.raw` [^.]*?\b(?<name>Zi+di+|M-?\s?Shwari)\b(?:[^.]*? `, WHEN, ')?'),
+    party: (g) => party.ownAccount(g.name),
   },
 ];
 

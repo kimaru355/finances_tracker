@@ -69,6 +69,8 @@ internal object LabelNotification {
       .setContentText(request.text)
       .setContentIntent(open)
       .setAutoCancel(true)
+      // The bank's message can follow with the business's name; that corrects the question without a second alert.
+      .setOnlyAlertOnce(true)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setCategory(NotificationCompat.CATEGORY_REMINDER)
       .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

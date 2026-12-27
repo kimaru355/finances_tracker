@@ -33,12 +33,39 @@ export function personOrBusiness(text: string): ParsedParty {
   return { key: `business:${keyOf(name)}|${number}`, kind: 'business', name: titleCase(name), detail: number };
 }
 
-export function till(name: string): ParsedParty {
-  return { key: `till:${keyOf(name)}`, kind: 'till', name: titleCase(name), detail: null };
+/** "ACACIA SPA via KCB" is Acacia Spa, paid through KCB. */
+export function splitVia(name: string): Pick<ParsedParty, 'name' | 'via'> {
+  const match = /^(.+?) via (\S+(?: bank)?)$/i.exec(tidy(name));
+  return match ? { name: titleCase(match[1]), via: titleCase(match[2]) } : { name: titleCase(name) };
 }
 
-export function paybill(name: string, account: string): ParsedParty {
-  return { key: `paybill:${keyOf(name)}|${keyOf(account)}`, kind: 'paybill', name: titleCase(name), detail: tidy(account) };
+export function till(name: string): ParsedParty {
+  return { key: `till:${keyOf(name)}`, kind: 'till', ...splitVia(name), detail: null };
+}
+
+export function paybill(name: string, account: string | null): ParsedParty {
+  return { key: `paybill:${keyOf(name)}|${keyOf(account ?? '')}`, kind: 'paybill', ...splitVia(name), detail: account && tidy(account) };
+}
+
+/** A shop paid by card. Banks add how the payment was routed and that it is still pending. */
+export function shop(name: string): ParsedParty {
+  const clean = tidy(name.replace(/^PWL\*/i, '').replace(/\*/g, ' ').replace(/ (?:pending|hold only)\s*$/i, ''));
+  return { key: `card:${keyOf(clean)}`, kind: 'card', name: titleCase(clean), detail: null };
+}
+
+/** Paybills that banks share between many businesses, so only the account number tells them apart. */
+const SHARED_PAYBILL = /\b(?:KCB|Equity|I ?& ?M|IM Bank|Bank|NBK|LOOP|Sacco)\b/i;
+
+/** The name to show. A shared paybill gets its account number until the bank says whose it is. */
+export function displayName({ kind, name, detail, via }: { kind: string | null; name: string; detail: string | null; via: string | null }): string {
+  return kind === 'paybill' && detail && !via && SHARED_PAYBILL.test(name) ? `${name} ${detail}` : name;
+}
+
+const AIRTIME = /^(?:Safaricom (?:.*\b)?(?:Bundles?|Offers?|Airtime|Minutes|SMS)\b|(?:Airtel|Telkom)\b.*\b(?:Bundles?|Offers?|Airtime)\b|Okoa (?:Jahazi|Data|Minutes))/i;
+
+/** Airtime, data bundles and Safaricom's offers, however they were paid for. */
+export function isAirtime({ kind, name, detail }: Pick<ParsedParty, 'kind' | 'name' | 'detail'>): boolean {
+  return kind === 'airtime' || (AIRTIME.test(name) && !(kind === 'person' && detail));
 }
 
 export function agent(name: string, number: string | null): ParsedParty {
@@ -53,4 +80,15 @@ export function airtime(phone: string | null): ParsedParty {
 
 export function ownAccount(name: string): ParsedParty {
   return { key: `own:${keyOf(name)}`, kind: 'own', name: tidy(name), detail: null };
+}
+
+const SAVINGS = /^(?:Safaricom )?(?:(Zi+di+)|M-?\s?Shwari)(?: (?:MMF|Money Market Fund|Pochi|Trader|Lock Savings|Savings|Account))*$/i;
+
+/**
+ * Ziidi and M-Shwari are the user's own savings, however a message names them. Only the whole name counts:
+ * "Ziidi Beauty Shop", or a person with a phone number, is someone else.
+ */
+export function savingsAccount({ kind, name, detail }: Pick<ParsedParty, 'kind' | 'name' | 'detail'>): ParsedParty | null {
+  const match = kind === 'person' && detail ? null : SAVINGS.exec(name);
+  return match && ownAccount(match[1] ? 'Ziidi' : 'M-Shwari');
 }

@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import type { Db } from '../src/data/db';
-import { ingest, listUnread, resolveUnread } from '../src/data/ingest';
+import { fingerprint, ingest, listUnread, refile, resolveUnread } from '../src/data/ingest';
 import { applyRuleToPast, listLabelledWithPast, labelTransaction, setPartyRule } from '../src/data/labels';
 import { addPurpose, listPurposes, suggestedPurposes } from '../src/data/purposes';
 import {
   addManual, deleteTransaction, getTransaction, listTransactions, listUnlabelled, updateTransaction,
 } from '../src/data/transactions';
+import { saveSettings } from '../src/data/settings';
 import { monthSummary } from '../src/data/summary';
 import { code, sms, testDb } from './helpers';
 
@@ -15,8 +16,8 @@ const december = () => monthSummary(db, 2026, 11);
 beforeEach(() => { db = testDb(); });
 
 describe('purposes', () => {
-  test('starts with the five from the proposal', () => {
-    expect(listPurposes(db, 'out').map((p) => p.name)).toEqual(['Food', 'Transport', 'Fuel', 'Shopping', 'Other']);
+  test('starts with the five from the proposal, then airtime and family', () => {
+    expect(listPurposes(db, 'out').map((p) => p.name)).toEqual(['Food', 'Transport', 'Fuel', 'Shopping', 'Other', 'Airtime/Bundles', 'Family']);
   });
 
   test('adding one that exists returns it, whatever the case', () => {
@@ -191,6 +192,55 @@ describe('messages that could not be read', () => {
   test('text of messages that were read is not stored', () => {
     ingest(db, [sms.send(code(), 500, '2026-12-01T10:00')]);
     expect(db.all('SELECT * FROM unread_messages')).toEqual([]);
+  });
+});
+
+describe('after an update that reads more messages', () => {
+  const ziidi = (id: string, when = '2026-12-05T10:00') => sms.receive(id, 5000, when, 'ZIIDI');
+  /** As an older version would have left it. */
+  const leaveUnread = (message: { body: string; receivedAt: number }) => {
+    const other = sms.unknown(code(), '2026-12-01T10:00');
+    ingest(db, [other]);
+    db.run('UPDATE unread_messages SET id = ?, body = ?, received_at = ? WHERE body = ?', fingerprint(message.body), message.body, message.receivedAt, other.body);
+  };
+
+  test('messages waiting to be checked are filed', () => {
+    leaveUnread(ziidi(code()));
+    const unknown = sms.unknown(code(), '2026-12-01T10:00');
+    ingest(db, [unknown]);
+    refile(db);
+    expect(listUnread(db).map((m) => m.body)).toEqual([unknown.body]);
+    expect(listTransactions(db)).toMatchObject([{ kind: 'transfer', partyName: 'Ziidi', amount: 500000 }]);
+    expect(december()).toMatchObject({ income: 0, spending: 0 });
+  });
+
+  test('those from before automatic reading began count as past', () => {
+    saveSettings(db, { readFrom: Date.parse('2026-12-04T00:00+03:00') });
+    leaveUnread(sms.receive(code(), 100, '2026-12-03T10:00'));
+    leaveUnread(sms.receive(code(), 200, '2026-12-05T10:00'));
+    refile(db);
+    expect(listTransactions(db).map((t) => [t.amount, t.imported])).toEqual([[20000, false], [10000, true]]);
+  });
+
+  test('a message already dealt with by hand is not added again by an import', () => {
+    const message = ziidi(code());
+    leaveUnread(message);
+    resolveUnread(db, listUnread(db)[0].id);
+    refile(db);
+    expect(ingest(db, [message], { imported: true }).added).toBe(0);
+    expect(listTransactions(db)).toEqual([]);
+  });
+
+  test('payments to Ziidi that used to count as spending no longer do, once', () => {
+    const [paid] = ingest(db, [sms.send(code(), 500, '2026-12-01T10:00', 'JANE WANJIKU')]).toLabel;
+    labelTransaction(db, paid.id, { purposeId: purpose('Other'), remember: true });
+    db.run(`UPDATE parties SET key = 'person:ZIIDI', name = 'Ziidi' WHERE id = ?`, paid.partyId);
+    ingest(db, [sms.till(code(), 300, '2026-12-02T10:00')]);
+    refile(db);
+    refile(db);
+    expect(december()).toMatchObject({ spending: 30000, fees: 700 });
+    expect(getTransaction(db, paid.id)).toMatchObject({ kind: 'transfer', direction: 'none', partyKind: 'own', partyName: 'Ziidi', purposeId: null });
+    expect(ingest(db, [sms.send(paid.code!, 500, '2026-12-01T10:00', 'ZIIDI')]).added).toBe(0);
   });
 });
 

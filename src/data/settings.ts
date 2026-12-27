@@ -3,7 +3,7 @@ import type { Db } from './db';
 
 export interface Settings {
   onboarded: boolean;
-  /** Auto reads M-Pesa messages; manual means the user enters everything. */
+  /** Auto reads M-Pesa and bank messages; manual means the user enters everything. */
   mode: 'auto' | 'manual';
   /** When automatic reading began. Earlier messages are only read by an import. */
   readFrom: number;
@@ -11,9 +11,11 @@ export interface Settings {
   scannedTo: number;
   expectedIncome: number | null;
   incomePeriod: IncomePeriod;
+  /** The user's own M-Pesa lines, learnt when a bank transfer to one arrives here. */
+  ownPhones: string[];
 }
 
-const DEFAULTS: Settings = { onboarded: false, mode: 'auto', readFrom: 0, scannedTo: 0, expectedIncome: null, incomePeriod: 'monthly' };
+const DEFAULTS: Settings = { onboarded: false, mode: 'auto', readFrom: 0, scannedTo: 0, expectedIncome: null, incomePeriod: 'monthly', ownPhones: [] };
 
 export function getSettings(db: Db): Settings {
   const rows = db.all<{ key: string; value: string }>('SELECT key, value FROM settings');

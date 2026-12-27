@@ -1,6 +1,7 @@
 import { openDatabaseSync } from 'expo-sqlite';
 import { useMemo, useSyncExternalStore } from 'react';
 import type { Db, SqlValue } from '../data/db';
+import { refile } from '../data/ingest';
 import { migrate } from '../data/schema';
 
 const sqlite = openDatabaseSync('finance.db');
@@ -17,6 +18,7 @@ export const db: Db = {
   },
 };
 migrate(db);
+refile(db);
 
 let version = 0;
 const listeners = new Set<() => void>();

@@ -1,4 +1,5 @@
-import type { PartyKind } from '../core/mpesa/types';
+import { isAirtime } from '../core/mpesa/party';
+import type { ParsedParty, PartyKind } from '../core/mpesa/types';
 import type { Db } from './db';
 import type { Flow } from './purposes';
 import { UNLABELLED, getTransaction } from './transactions';
@@ -16,6 +17,15 @@ function toRule(row: { type: string; purposeId: number | null } | null): Rule | 
   return { type: row.type as 'ask' | 'own' };
 }
 
+/** What the app files by itself: what the user chose for this party, or else airtime and bundles. */
+export function automaticLabel(db: Db, party: Pick<ParsedParty, 'kind' | 'name' | 'detail'>, partyId: number, direction: Flow, useRules: boolean): Rule | null {
+  const rule = getPartyRule(db, partyId, direction);
+  if (rule) return useRules ? rule : null;
+  if (direction !== 'out' || !isAirtime(party)) return null;
+  const airtime = db.get<{ id: number }>(`SELECT id FROM purposes WHERE role = 'airtime' AND archived = 0`);
+  return airtime && { type: 'purpose', purposeId: airtime.id };
+}
+
 /** An own account is the user's in both directions, so that rule is kept for both or neither. */
 export function setPartyRule(db: Db, partyId: number, direction: Flow, rule: Rule | null): void {
   if (rule?.type === 'own' || getPartyRule(db, partyId, direction)?.type === 'own') {
@@ -31,7 +41,7 @@ export function setPartyRule(db: Db, partyId: number, direction: Flow, rule: Rul
 }
 
 /** Files unlabelled transactions with this party. Anything the user already labelled is left alone. */
-function fileUnlabelled(db: Db, partyId: number, direction: Flow, rule: Rule, onlyNew: boolean): number {
+export function fileUnlabelled(db: Db, partyId: number, direction: Flow, rule: Rule, onlyNew: boolean): number {
   if (rule.type === 'ask') return 0;
   return db.run(
     `UPDATE transactions AS t SET purpose_id = ?, own = ?
@@ -76,6 +86,7 @@ export interface LabelledParty {
   partyName: string;
   partyDetail: string | null;
   partyKind: PartyKind;
+  partyVia: string | null;
   direction: Flow;
   own: boolean;
   purposeName: string | null;
@@ -85,7 +96,7 @@ export interface LabelledParty {
 }
 
 const LABELLED = `
-  SELECT r.party_id AS partyId, a.name AS partyName, a.detail AS partyDetail, a.kind AS partyKind, r.direction,
+  SELECT r.party_id AS partyId, a.name AS partyName, a.detail AS partyDetail, a.kind AS partyKind, a.via AS partyVia, r.direction,
     r.type = 'own' AS own, p.name AS purposeName, p.colour AS purposeColour, COUNT(t.id) AS count
   FROM rules r
   JOIN parties a ON a.id = r.party_id
@@ -111,6 +122,7 @@ export interface PartyListItem {
   name: string;
   detail: string | null;
   kind: PartyKind;
+  via: string | null;
   direction: Flow;
   ruleType: Rule['type'] | null;
   purposeName: string | null;
@@ -122,7 +134,7 @@ export interface PartyListItem {
 /** Everyone the user has paid or been paid by, once for each direction. */
 export function listParties(db: Db, search = ''): PartyListItem[] {
   return db.all(
-    `SELECT a.id, a.name, a.detail, a.kind, t.direction, r.type AS ruleType,
+    `SELECT a.id, a.name, a.detail, a.kind, a.via, t.direction, r.type AS ruleType,
        p.name AS purposeName, p.colour AS purposeColour, COUNT(*) AS count, SUM(t.amount) AS total
      FROM transactions t
      JOIN parties a ON a.id = t.party_id

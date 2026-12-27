@@ -84,7 +84,7 @@ describe('reminders', () => {
 });
 
 test('settings have defaults and survive saving', () => {
-  expect(getSettings(db)).toEqual({ onboarded: false, mode: 'auto', readFrom: 0, scannedTo: 0, expectedIncome: null, incomePeriod: 'monthly' });
+  expect(getSettings(db)).toEqual({ onboarded: false, mode: 'auto', readFrom: 0, scannedTo: 0, expectedIncome: null, incomePeriod: 'monthly', ownPhones: [] });
   saveSettings(db, { mode: 'manual', expectedIncome: 8000000 });
   saveSettings(db, { onboarded: true });
   expect(getSettings(db)).toMatchObject({ onboarded: true, mode: 'manual', expectedIncome: 8000000 });

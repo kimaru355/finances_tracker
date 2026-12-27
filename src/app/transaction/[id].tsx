@@ -7,7 +7,7 @@ import { getTransaction, updateTransaction } from '../../data/transactions';
 import { change, useQuery } from '../../platform/database';
 import { remove } from '../../platform/messages';
 import { PurposePicker } from '../../ui/PurposePicker';
-import { kindName, nameOf } from '../../ui/describe';
+import { howPaid, nameOf } from '../../ui/describe';
 import { AmountField, Button, Chevron, Chip, DateField, Empty, Field, Row, Screen, Section, T, Toggle, amountText, readAmount } from '../../ui/kit';
 import { fonts } from '../../ui/theme';
 
@@ -62,9 +62,13 @@ export default function EditTransaction() {
         <View>
           <T style={{ fontFamily: fonts.display, fontSize: 36, lineHeight: 44 }}>{formatKsh(transaction.amount)}</T>
           <T variant="strong">{nameOf(transaction)}</T>
-          <T variant="small" muted>{kindName(transaction)}{transaction.partyDetail ? ` ${transaction.partyDetail}` : ''}</T>
+          <T variant="small" muted>{howPaid(transaction)}</T>
           <T variant="small" muted>{longDay(dayOf(transaction.occurredAt))} at {clock(transaction.occurredAt)}</T>
-          <T variant="small" muted>Code {transaction.code}{transaction.fee ? `, fee ${formatKsh(transaction.fee)}` : ''}</T>
+          {(transaction.code || transaction.fee > 0) && (
+            <T variant="small" muted>
+              {[transaction.code && `Code ${transaction.code}`, transaction.fee > 0 && `${transaction.code ? 'fee' : 'Fee'} ${formatKsh(transaction.fee)}`].filter(Boolean).join(', ')}
+            </T>
+          )}
           {transaction.reversed && <T variant="strong" style={{ marginTop: 8 }}>This was reversed, so it doesn’t count in your totals.</T>}
         </View>
       )}

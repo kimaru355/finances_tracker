@@ -1,7 +1,9 @@
+import { splitVia } from '../core/mpesa/party';
 import type { Db } from './db';
+import { addPurpose } from './purposes';
 
 /** Append only: each entry upgrades the database by one version. */
-const MIGRATIONS = [
+export const MIGRATIONS: (string | ((db: Db) => void))[] = [
   `
   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
@@ -94,6 +96,46 @@ const MIGRATIONS = [
     ('Food', 'out', 0), ('Transport', 'out', 1), ('Fuel', 'out', 2), ('Shopping', 'out', 3), ('Other', 'out', 4),
     ('Salary', 'in', 0), ('Business', 'in', 1), ('Gift', 'in', 2), ('Other income', 'in', 3);
   `,
+  (db) => {
+    db.exec(`
+      -- What the app itself uses a purpose for, whatever the user calls it.
+      ALTER TABLE purposes ADD COLUMN role TEXT;
+      -- The shared paybill or bank a business was paid through. Its name is then the business's own.
+      ALTER TABLE parties ADD COLUMN via TEXT;
+      -- The bank that reported it, or null for M-Pesa and what the user added.
+      ALTER TABLE transactions ADD COLUMN bank TEXT;
+      ALTER TABLE unread_messages ADD COLUMN sender TEXT;
+
+      -- Bank messages already dealt with. Not all carry a reference, so their text is recognised by its fingerprint.
+      CREATE TABLE bank_messages (id TEXT NOT NULL, received_at INTEGER NOT NULL);
+      CREATE INDEX bank_messages_id ON bank_messages (id);
+
+      -- Who was behind an M-Pesa transaction. Kept, because the bank's message can arrive first.
+      CREATE TABLE other_sides (
+        code TEXT PRIMARY KEY, direction TEXT NOT NULL, key TEXT NOT NULL, kind TEXT NOT NULL,
+        name TEXT NOT NULL, detail TEXT, bank_ref TEXT
+      );
+
+      -- One PesaLink transfer can be reported by the sending bank, the receiving bank, and twice by PesaLink.
+      CREATE TABLE pesalink_reports (
+        transaction_id INTEGER NOT NULL REFERENCES transactions(id), bank TEXT NOT NULL,
+        direction TEXT NOT NULL, amount INTEGER NOT NULL, account TEXT NOT NULL, occurred_at INTEGER NOT NULL
+      );
+    `);
+    // The next inbox scan starts from when reading began, to pick up the bank messages skipped so far.
+    db.run(`DELETE FROM settings WHERE key = 'scannedTo'`);
+
+    const airtime = addPurpose(db, 'Airtime/Bundles', 'out');
+    db.run(`UPDATE purposes SET role = 'airtime' WHERE id = ?`, airtime);
+    addPurpose(db, 'Family', 'out');
+    addPurpose(db, 'Family', 'in');
+
+    db.exec(`UPDATE OR IGNORE parties SET key = REPLACE(key, '&AMP;', '&'), name = REPLACE(name, '&Amp;', '&') WHERE key LIKE '%&AMP;%'`);
+    for (const { id, name } of db.all<{ id: number; name: string }>(`SELECT id, name FROM parties WHERE kind IN ('till', 'paybill') AND name LIKE '% via %'`)) {
+      const split = splitVia(name);
+      if (split.via) db.run('UPDATE parties SET name = ?, via = ? WHERE id = ?', split.name, split.via, id);
+    }
+  },
 ];
 
 export function migrate(db: Db): void {
@@ -101,7 +143,9 @@ export function migrate(db: Db): void {
   const { user_version: version } = db.get<{ user_version: number }>('PRAGMA user_version')!;
   for (let next = version; next < MIGRATIONS.length; next++) {
     db.transaction(() => {
-      db.exec(MIGRATIONS[next]);
+      const migration = MIGRATIONS[next];
+      if (typeof migration === 'string') db.exec(migration);
+      else migration(db);
       db.exec(`PRAGMA user_version = ${next + 1}`);
     });
   }

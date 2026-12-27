@@ -1,6 +1,7 @@
 import { PermissionsAndroid, Platform } from 'react-native';
 import MpesaSms from '../../modules/mpesa-sms';
 import { formatKsh } from '../core/money';
+import { displayName } from '../core/mpesa/party';
 import { monthOf, monthRange } from '../core/time';
 import { type Message, ingest } from '../data/ingest';
 import { type Label, labelTransaction } from '../data/labels';
@@ -49,9 +50,10 @@ export async function syncInbox(): Promise<void> {
   if (!settings.onboarded || settings.mode !== 'auto' || !(await hasSmsAccess())) return;
   const messages = await MpesaSms.readInbox(scanFrom(settings));
   if (!messages.length) return;
-  const { added, unread } = ingest(db, messages);
+  const { added, unread, settled } = ingest(db, messages);
+  settled.forEach((id) => MpesaSms.cancelLabelRequest(id));
   saveSettings(db, { scannedTo: Math.max(settings.scannedTo, messages[messages.length - 1].receivedAt) });
-  if (added || unread) dataChanged();
+  if (added || unread || settled.length) dataChanged();
 }
 
 export type ImportRange = 'month' | 'all';
@@ -77,17 +79,20 @@ export async function importPast(range: ImportRange, onProgress: (done: number, 
 }
 
 export function askForLabel(transaction: Transaction): void {
+  const { partyKind: kind, partyName: name, partyDetail: detail, partyVia: via } = transaction;
+  const who = name === null ? '' : ` to ${displayName({ kind, name, detail, via })}`;
   MpesaSms.showLabelRequest({
     transactionId: transaction.id,
-    title: `${formatKsh(transaction.amount)} to ${transaction.partyName}`,
+    title: `${formatKsh(transaction.amount)}${who}`,
     text: 'What was it for? You’ll only be asked once.',
     purposes: suggestedPurposes(db).map(({ id, name }) => ({ id, name })),
   });
 }
 
-/** Files a message that has just arrived and asks about a recipient it does not know. */
+/** Files a message that has just arrived. It may ask about a recipient, or settle what an earlier message asked. */
 export function receive(message: Message): void {
-  const { toLabel } = ingest(db, [message]);
+  const { toLabel, settled } = ingest(db, [message]);
+  settled.forEach((id) => MpesaSms.cancelLabelRequest(id));
   toLabel.forEach(askForLabel);
   dataChanged();
 }

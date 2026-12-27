@@ -13,10 +13,12 @@ class SmsReceiver : BroadcastReceiver() {
 
     val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
     val first = parts.firstOrNull() ?: return
-    if (!MpesaMessages.isFromMpesa(first.originatingAddress)) return
+    val sender = first.originatingAddress
+    if (!MpesaMessages.isSupported(sender)) return
 
     BackgroundTaskService.start(context, Bundle().apply {
       putString("type", "sms")
+      putString("sender", sender?.trim())
       putString("body", parts.joinToString("") { it.messageBody ?: "" })
       putDouble("receivedAt", System.currentTimeMillis().toDouble())
     })

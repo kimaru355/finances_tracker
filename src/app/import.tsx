@@ -17,7 +17,7 @@ export default function ImportPast() {
       setResult('SMS access is off. Turn it on in the phone’s settings, then try again.');
       return;
     }
-    setProgress('Looking for M-Pesa messages');
+    setProgress('Looking for M-Pesa and bank messages');
     try {
       const count = await importPast(range, (done, total) => setProgress(`Read ${done} of ${total} messages`));
       setAdded(count);
@@ -39,7 +39,7 @@ export default function ImportPast() {
       }>
       <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
         <OptionCard title="This month" detail="From the 1st until you started using the app" selected={range === 'month'} onPress={() => setRange('month')} />
-        <OptionCard title="Everything" detail="All M-Pesa messages still on the phone" selected={range === 'all'} onPress={() => setRange('all')} />
+        <OptionCard title="Everything" detail="All M-Pesa and bank messages still on the phone" selected={range === 'all'} onPress={() => setRange('all')} />
       </View>
       <T muted>Transactions already in the app are skipped. New ones wait to be labelled, without notifications.</T>
       {result && <T variant="strong" accessibilityLiveRegion="polite">{result}</T>}

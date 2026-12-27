@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { BackHandler, Linking, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BANKS } from '../core/bank/layouts';
 import type { IncomePeriod } from '../core/income';
 import { type Settings, saveSettings } from '../data/settings';
 import { change, db } from '../platform/database';
@@ -66,7 +67,7 @@ export default function Welcome() {
   const readPast = async () => {
     if (past === 'fresh') return setStep('income');
     setFailed(false);
-    setProgress('Looking for M-Pesa messages');
+    setProgress('Looking for M-Pesa and bank messages');
     try {
       await importPast(past, (done, total) => setProgress(`Read ${done} of ${total} messages`));
       setStep('income');
@@ -85,7 +86,7 @@ export default function Welcome() {
 
   const heading = {
     mode: 'See where your money goes, without typing it in',
-    access: 'Reading your M-Pesa messages',
+    access: 'Reading your M-Pesa and bank messages',
     past: 'What about messages already on this phone?',
     income: 'How much do you expect to receive?',
   }[step];
@@ -102,7 +103,7 @@ export default function Welcome() {
         <Screen footer={<Button label="Continue" onPress={() => (mode === 'auto' ? setStep('access') : byHand())} />}>
           <T>Tell the app what a payment was for once. The next time you pay the same person or business, it files itself.</T>
           <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
-            <OptionCard title="Record payments automatically" detail="The app reads M-Pesa messages as they arrive" selected={mode === 'auto'} onPress={() => setMode('auto')} />
+            <OptionCard title="Record payments automatically" detail="The app reads M-Pesa and bank messages as they arrive" selected={mode === 'auto'} onPress={() => setMode('auto')} />
             <OptionCard title="Enter payments by hand" detail="No access to messages. You can switch later" selected={mode === 'manual'} onPress={() => setMode('manual')} />
           </View>
         </Screen>
@@ -119,9 +120,9 @@ export default function Welcome() {
               <Button label="Enter payments by hand instead" kind="plain" onPress={byHand} />
             </>
           }>
-          <T>Finance Tracker reads SMS messages from M-PESA to record what you spend and receive, even when the app is closed or not in use.</T>
+          <T>Finance Tracker reads SMS messages from M-PESA and your banks to record what you spend and receive, even when the app is closed or not in use.</T>
           <View style={{ gap: 16 }}>
-            <Point icon="filter-outline" text="Only messages from M-PESA are read. All others are skipped." />
+            <Point icon="filter-outline" text={`Only messages from M-PESA and these senders are read: ${Object.values(BANKS).join(', ')}. All others are skipped.`} />
             <Point icon="phone-portrait-outline" text="Everything is kept on this phone, and nothing is shared or sold." />
             <Point icon="cloud-offline-outline" text="The app has no internet access, so it cannot send your messages anywhere." />
           </View>
@@ -135,7 +136,7 @@ export default function Welcome() {
           <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
             <OptionCard title="Start fresh" detail="Record payments from now on" selected={past === 'fresh'} onPress={() => setPast('fresh')} />
             <OptionCard title="Import this month" detail="See this month’s spending straight away" selected={past === 'month'} onPress={() => setPast('month')} />
-            <OptionCard title="Import everything" detail="All M-Pesa messages still on the phone" selected={past === 'all'} onPress={() => setPast('all')} />
+            <OptionCard title="Import everything" detail="All M-Pesa and bank messages still on the phone" selected={past === 'all'} onPress={() => setPast('all')} />
           </View>
           <T muted>Imported payments wait in the app to be labelled whenever you like. You won’t get notifications about them, and you can also import later from Settings.</T>
           {failed && <T>The messages could not be read. Try again, or start fresh and import later.</T>}

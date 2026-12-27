@@ -101,6 +101,43 @@ describe('own accounts', () => {
     expect(tx('TLK4H7L2R1 Confirmed.Ksh1,000.00 transferred from KCB M-PESA account on 19/12/26 at 3:45 PM. New KCB M-PESA balance is Ksh1.00, new M-PESA balance is Ksh1,500.00.'))
       .toMatchObject({ kind: 'transfer', direction: 'none', party: { key: 'own:KCB M-PESA' } });
   });
+
+  // Layout of a real Ziidi withdrawal, which has no "at" before the time.
+  test('from Ziidi', () => {
+    expect(tx('TLK4H7L2R2 Confirmed.You have received Ksh1,000.00 from ZIIDI on 19/12/26 3:45 PM. New M-PESA balance is Ksh1,500.00.  See all your balances now https://example.com.'))
+      .toMatchObject({ kind: 'transfer', direction: 'none', amount: 100000, occurredAt: at('2026-12-19T15:45'), balance: 150000,
+        party: { key: 'own:ZIIDI', kind: 'own', name: 'Ziidi', detail: null } });
+  });
+
+  // M-Pesa's wording for paying into Ziidi has not been seen yet, so any of its usual ones will do.
+  test.each([
+    ['Ksh1,000.00 sent to ZIIDI for account 0712000001 on 19/12/26 at 3:45 PM', 'Ziidi'],
+    ['Ksh1,000.00 sent to Ziidi MMF on 19/12/26 at 3:45 PM', 'Ziidi'],
+    ['Ksh1,000.00 sent to ZIDII 300600 on 19/12/26 3:45 PM', 'Ziidi'],
+    ['Ksh1,000.00 paid to SAFARICOM ZIIDI MONEY MARKET FUND. on 19/12/26 at 3:45 PM', 'Ziidi'],
+    ['You have invested Ksh. 1,000.00 in Ziidi on 19/12/26 at 3:45 PM', 'Ziidi'],
+    ['You have transferred Ksh1,000.00 to your M-Shwari account on 19/12/26 at 3:45 PM', 'M-Shwari'],
+    ['Ksh1,000.00 transferred from M-Shwari account on 19/12/26 at 3:45 PM', 'M-Shwari'],
+    ['Ksh1,000.00 transferred to M-SHWARI LOCK SAVINGS account on 19/12/26 at 3:45 PM', 'M-Shwari'],
+    ['You have received Ksh1,000.00 from M-SHWARI on 19/12/26 3:45 PM', 'M-Shwari'],
+  ])('is not spending or income: %s', (text, name) => {
+    expect(tx(`TLK4H7L2R3 Confirmed. ${text}. New M-PESA balance is Ksh500.00. Transaction cost, Ksh0.00.`))
+      .toMatchObject({ kind: 'transfer', direction: 'none', amount: 100000, occurredAt: at('2026-12-19T15:45'),
+        party: { key: `own:${name.toUpperCase()}`, kind: 'own', name } });
+  });
+
+  test.each([
+    ['Ksh10.00 paid to ZIIDI BEAUTY SHOP. on 19/12/26 at 3:45 PM', 'till'],
+    ['Ksh10.00 sent to ZIIDI 0712000001 on 19/12/26 at 3:45 PM', 'send'],
+  ])('a shop or person with the same name still counts: %s', (text, kind) => {
+    expect(tx(`TLK4H7L2R4 Confirmed. ${text}. New M-PESA balance is Ksh1.00.`)).toMatchObject({ kind, direction: 'out' });
+  });
+
+  test('an advert for Ziidi does not turn a payment into a transfer', () => {
+    const advert = 'New M-PESA balance is Ksh1.00. Earn interest daily on Ziidi MMF, Dial *334#';
+    expect(tx(`TLK4H7L2R5 Confirmed. Ksh10.00 sent to JANE WANJIKU 0712000001 on 19/12/26 at 3:45 PM. ${advert}`)).toMatchObject({ kind: 'send', direction: 'out' });
+    expect(parse(`TLK4H7L2R6 Confirmed. Ksh700.00 moved in a layout nobody has seen on 19/12/26 at 3:45 PM. ${advert}`)).toEqual({ type: 'unrecognised' });
+  });
 });
 
 describe('Fuliza', () => {

@@ -1,8 +1,10 @@
-export type PartyKind = 'person' | 'till' | 'paybill' | 'business' | 'agent' | 'airtime' | 'own';
+export type PartyKind = 'person' | 'till' | 'paybill' | 'business' | 'agent' | 'airtime' | 'own' | 'card';
 
 export type TransactionKind =
   | 'send' | 'till' | 'paybill' | 'airtime' | 'receive'
   | 'withdrawal' | 'deposit' | 'transfer' | 'fuliza' | 'fuliza_repayment'
+  /** Reported by a bank: a card payment, and any other money in or out of the user's account. */
+  | 'card' | 'bank'
   | 'manual';
 
 /** `none` is money that is neither income nor spending, such as a move to savings. */
@@ -15,6 +17,8 @@ export interface ParsedParty {
   name: string;
   /** Phone, account, business or agent number, when the message shows one. */
   detail: string | null;
+  /** The bank a business was paid through. */
+  via?: string;
 }
 
 export interface ParsedTransaction {

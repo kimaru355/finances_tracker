@@ -7,6 +7,7 @@ import { listTransactions, listUnlabelled } from '../../data/transactions';
 import { change, useQuery } from '../../platform/database';
 import { PurposePicker } from '../../ui/PurposePicker';
 import { TransactionRow } from '../../ui/TransactionRow';
+import { nameOf } from '../../ui/describe';
 import { Button, Chip, Empty, Screen, Section, T } from '../../ui/kit';
 
 export default function Party() {
@@ -24,12 +25,12 @@ export default function Party() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: first.partyName ?? '' }} />
+      <Stack.Screen options={{ title: nameOf(first) }} />
       <View>
         <T variant="title">{formatKsh(total)}</T>
         <T muted>
           {direction === 'in' ? 'received' : 'paid'} in {transactions.length} {transactions.length === 1 ? 'transaction' : 'transactions'}
-          {first.partyDetail ? `, ${first.partyDetail}` : ''}
+          {first.partyDetail ? `, ${first.partyDetail}` : ''}{first.partyVia ? `, through ${first.partyVia}` : ''}
         </T>
       </View>
 

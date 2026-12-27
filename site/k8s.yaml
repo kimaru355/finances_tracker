@@ -1,0 +1,101 @@
+# The download page. Stock nginx serves /srv/finance-tracker/site on the server, so publishing means copying site/dist
+# there: see "Release a version" in README.md. Apply this file once, or after changing it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: finance-tracker
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx
+  namespace: finance-tracker
+data:
+  default.conf: |
+    server {
+      listen 80;
+      root /usr/share/nginx/html;
+      server_tokens off;
+      gzip on;
+      gzip_types text/css application/javascript image/svg+xml;
+      add_header X-Content-Type-Options nosniff;
+      # Phones open the download with the installer when it says what it is.
+      location /download/ { types { application/vnd.android.package-archive apk; } }
+      location /fonts/ { expires 30d; }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: finance-tracker
+  namespace: finance-tracker
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: finance-tracker }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: finance-tracker }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: nginx
+          image: docker.io/library/nginx:1.29-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 80 }
+          readinessProbe:
+            httpGet: { path: /, port: http }
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: site, mountPath: /usr/share/nginx/html, readOnly: true }
+            - { name: nginx, mountPath: /etc/nginx/conf.d, readOnly: true }
+      volumes:
+        - name: site
+          hostPath: { path: /srv/finance-tracker/site, type: Directory }
+        - name: nginx
+          configMap: { name: nginx }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: finance-tracker
+  namespace: finance-tracker
+spec:
+  selector: { app.kubernetes.io/name: finance-tracker }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: finance-tracker
+spec:
+  redirectScheme: { scheme: https, permanent: true }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: finance-tracker
+  namespace: finance-tracker
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    traefik.ingress.kubernetes.io/router.middlewares: finance-tracker-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: finance-tracker.pcstack.top
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: finance-tracker, port: { number: 80 } } }
+  tls:
+    - hosts: [finance-tracker.pcstack.top]
+      secretName: finance-tracker-tls

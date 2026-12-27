@@ -51,11 +51,11 @@ export function removePurpose(db: Db, id: number): void {
   });
 }
 
-/** The two spending purposes used most, for the notification buttons. */
+/** The two spending purposes used most, for the notification buttons. Airtime is never asked about. */
 export function suggestedPurposes(db: Db): Purpose[] {
   return db.all(`
     SELECT p.id, p.name, p.flow, p.colour FROM purposes p
     LEFT JOIN transactions t ON t.purpose_id = p.id AND t.deleted = 0
-    WHERE p.archived = 0 AND p.flow = 'out'
+    WHERE p.archived = 0 AND p.flow = 'out' AND p.role IS NULL
     GROUP BY p.id ORDER BY COUNT(t.id) DESC, p.id LIMIT 2`);
 }

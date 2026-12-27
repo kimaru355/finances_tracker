@@ -13,6 +13,10 @@ export interface Transaction {
   partyKind: PartyKind | null;
   partyName: string | null;
   partyDetail: string | null;
+  /** The shared paybill or bank a business was paid through. */
+  partyVia: string | null;
+  /** The bank that reported it. Null for M-Pesa and what the user added. */
+  bank: string | null;
   purposeId: number | null;
   purposeName: string | null;
   purposeColour: number | null;
@@ -26,7 +30,7 @@ export interface Transaction {
 
 const SELECT = `
   SELECT t.id, t.code, t.kind, t.direction, t.amount, t.fee, t.occurred_at AS occurredAt,
-    t.party_id AS partyId, r.kind AS partyKind, COALESCE(r.name, t.who) AS partyName, r.detail AS partyDetail,
+    t.party_id AS partyId, r.kind AS partyKind, COALESCE(r.name, t.who) AS partyName, r.detail AS partyDetail, r.via AS partyVia, t.bank,
     t.purpose_id AS purposeId, p.name AS purposeName, p.colour AS purposeColour,
     t.note, t.is_cash AS isCash, t.own, t.reversed, t.imported
   FROM transactions t
@@ -63,7 +67,7 @@ export function listTransactions(db: Db, filter: TransactionFilter = {}): Transa
   const search = filter.search?.trim();
   if (search) {
     const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
-    const columns = ['r.name', 't.who', 'r.detail', 'p.name', 't.note', 't.code'];
+    const columns = ['r.name', 't.who', 'r.detail', 'r.via', 'p.name', 't.note', 't.code'];
     add(`(${columns.map((column) => `${column} LIKE ? ESCAPE '\\'`).join(' OR ')})`, ...columns.map(() => pattern));
   }
   if (filter.purposeId !== undefined) add('t.purpose_id = ?', filter.purposeId);

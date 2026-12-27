@@ -4,8 +4,14 @@ import { migrate } from '../src/data/schema';
 
 /** The app's real schema and SQL, running on Node's SQLite. */
 export function testDb(): Db {
+  const db = emptyDb();
+  migrate(db);
+  return db;
+}
+
+export function emptyDb(): Db {
   const raw = new DatabaseSync(':memory:');
-  const db: Db = {
+  return {
     exec: (sql) => raw.exec(sql),
     run: (sql, ...params: SqlValue[]) => {
       const { lastInsertRowid, changes } = raw.prepare(sql).run(...params);
@@ -28,8 +34,6 @@ export function testDb(): Db {
       }
     },
   };
-  migrate(db);
-  return db;
 }
 
 export const at = (iso: string) => Date.parse(`${iso}:00+03:00`);

@@ -8,12 +8,12 @@ import { refreshReminders } from './reminders';
 
 /** Sent by the Kotlin module, whether or not the app is open. */
 type BackgroundEvent =
-  | { type: 'sms'; body: string; receivedAt: number }
+  | { type: 'sms'; sender?: string; body: string; receivedAt: number }
   | { type: 'label'; transactionId: number; purposeId?: number; purposeName?: string };
 
 async function handle(event: BackgroundEvent): Promise<void> {
   if (event.type === 'sms') {
-    receive({ body: event.body, receivedAt: event.receivedAt });
+    receive({ sender: event.sender, body: event.body, receivedAt: event.receivedAt });
     await refreshReminders();
     return;
   }

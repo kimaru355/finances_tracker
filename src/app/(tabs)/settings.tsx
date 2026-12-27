@@ -31,8 +31,8 @@ export default function Settings() {
   };
   const askAuto = () =>
     Alert.alert(
-      'Read M-Pesa messages?',
-      'Finance Tracker reads SMS from M-PESA, even when the app is closed, to record your payments. Everything stays on this phone.',
+      'Read M-Pesa and bank messages?',
+      'Finance Tracker reads SMS from M-PESA and your banks, even when the app is closed, to record your payments. Everything stays on this phone.',
       [{ text: 'Not now' }, { text: 'Continue', onPress: useAuto }],
     );
 
@@ -40,7 +40,7 @@ export default function Settings() {
     <Screen>
       <Section title="How payments are recorded">
         <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
-          <OptionCard title="Automatically" detail="Read M-Pesa messages as they arrive" selected={settings.mode === 'auto'} onPress={() => settings.mode !== 'auto' && askAuto()} />
+          <OptionCard title="Automatically" detail="Read M-Pesa and bank messages as they arrive" selected={settings.mode === 'auto'} onPress={() => settings.mode !== 'auto' && askAuto()} />
           <OptionCard title="By hand" detail="Messages are not read" selected={settings.mode === 'manual'} onPress={startManual} />
         </View>
         {settings.mode === 'auto' && !access && (

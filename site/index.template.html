@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance Tracker: M-Pesa spending, recorded for you</title>
+<meta name="description" content="An Android app that records what you spend and receive from your M-Pesa and bank messages. Free, works offline, and has no internet access.">
+<link rel="canonical" href="https://finance-tracker.pcstack.top/">
+<meta property="og:title" content="Finance Tracker">
+<meta property="og:description" content="See where your money goes, without typing it in. A free Android app for M-Pesa and Kenyan banks.">
+<meta property="og:image" content="https://finance-tracker.pcstack.top/icon.png">
+<meta property="og:url" content="https://finance-tracker.pcstack.top/">
+<meta name="theme-color" content="#081765">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/bricolage-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div class="pitch">
+      <p class="brand">
+        <svg viewBox="28 16 165 189" aria-hidden="true"><g transform="translate(28 16)"><path fill="#fff" d="M0 52 103 0 165 33V57L70 105V75L132 43 103 27 40 60V71Z"/><path fill="#5C93FF" d="M0 88 25 75 40 83V107Z"/><path fill="#5C93FF" d="M0 125 25 112 55 127 140 81 165 94 55 152Z"/><path fill="#fff" d="M56 162 140 120 165 133 56 189Z"/></g></svg>
+        Finance Tracker
+      </p>
+      <h1>See where your money goes, without typing it in</h1>
+      <p class="lead">Finance Tracker reads your M-Pesa and bank messages and adds up what you spend and receive. Say what a payment was for once, and it remembers.</p>
+      <p class="get"><a class="button" href="{{APK}}" download>Download for Android</a></p>
+      <p class="facts">Free. Version {{VERSION}}, {{SIZE}}, for Android 7 or later. <a href="#install">How to install it</a></p>
+    </div>
+
+    <div class="demo" id="demo">
+      <div class="note" id="ask">
+        <p class="note-app">Finance Tracker</p>
+        <p class="note-title">KSh 450 to Baobab Hardware</p>
+        <p class="note-text" id="ask-text">What was it for? You’ll only be asked once.</p>
+        <div class="note-actions" id="choices">
+          <button type="button">Shopping</button>
+          <button type="button">Other</button>
+          <button type="button">Family</button>
+        </div>
+      </div>
+      <div class="note later" id="next" aria-live="polite" hidden>
+        <p class="note-app">Next week</p>
+        <p class="note-title">KSh 1,200 to Baobab Hardware</p>
+        <p class="note-text">Filed under <b id="label"></b>. You weren’t asked.</p>
+        <button type="button" class="again" id="again">Try another label</button>
+      </div>
+      <p class="demo-hint" id="hint">Try it: choose a label.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap shots">
+    <figure>
+      <img src="/home.png" width="540" height="1200" alt="The app’s home screen: this month’s spending, split by label." loading="lazy">
+    </figure>
+    <div class="points">
+      <h2>What it does for you</h2>
+      <dl>
+        <dt>Shows the business behind a paybill</dt>
+        <dd>“Lipa na KCB” doesn’t say much. When the bank’s message names the shop, the app shows that name with the paybill number.</dd>
+        <dt>Leaves your own money out</dt>
+        <dd>Moving money to Ziidi, M-Shwari or your own bank account isn’t spending, so it isn’t counted as spending.</dd>
+        <dt>Files airtime and bundles by itself</dt>
+        <dd>Airtime, data bundles and Safaricom offers go under one label from the start.</dd>
+        <dt>Reminds you about bills and savings</dt>
+        <dd>Add rent, a chama or a savings goal and get a reminder on the day.</dd>
+      </dl>
+      <p class="banks">Reads messages from M-Pesa, KCB, I&amp;M Bank, LOOP, Equity Bank, Co-op Bank, Access Bank, NBK, Skyline Sacco and PesaLink.</p>
+    </div>
+  </section>
+
+  <section class="private">
+    <div class="wrap private-grid">
+      <h2>Your messages stay on your phone</h2>
+      <div>
+        <p>The app has no internet permission, so it can’t send your messages or records anywhere. You can check this on Android’s app info screen.</p>
+        <p>It skips messages from people, and it drops one-time codes. There is no account to create.</p>
+        <p>This also means there is no backup. Uninstalling the app, or losing the phone, erases your records.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap install" id="install">
+    <h2>Install it</h2>
+    <ol>
+      <li><b>Download the file</b> on your Android phone with the button on this page.</li>
+      <li><b>Open it.</b> If Android asks, allow your browser to install apps.</li>
+      <li><b>Choose how to record payments.</b> Allow SMS access to have them recorded for you, or enter them by hand.</li>
+    </ol>
+    <div class="blocked">
+      <h3>If Google Play Protect blocks it</h3>
+      <p>Play Protect often blocks apps that read SMS when they come from a website instead of the Play Store, because scam apps ask for the same access. Finance Tracker isn’t on the Play Store, so you may see this.</p>
+      <p>You can install it from a computer instead. Download the file there, turn on USB debugging on the phone, connect it and run <code>adb install {{FILE}}</code></p>
+    </div>
+    <p class="get"><a class="button" href="{{APK}}" download>Download for Android</a></p>
+    <details>
+      <summary>Check that the file is genuine</summary>
+      <p>SHA-256 of <span class="file">{{FILE}}</span>, released {{DATE}}:</p>
+      <p><code>{{SHA256}}</code></p>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap"><p>Finance Tracker isn’t affiliated with Safaricom or any bank.</p></footer>
+<script src="/demo.js"></script>
+</body>
+</html>

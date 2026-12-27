@@ -5,7 +5,7 @@ Covers phases 1 to 3 of the proposal. The closed test, privacy policy hosting an
 
 ## Intent
 
-An Android app that tracks income and spending by reading M-Pesa messages on the phone, asks what a
+An Android app that tracks income and spending by reading M-Pesa and bank messages on the phone, asks what a
 payment was for once per recipient, then remembers. The point is to remove the typing that makes
 people give up on trackers. First users: the developer and a few testers, then Google Play.
 
@@ -16,7 +16,7 @@ people give up on trackers. First users: the developer and a few testers, then G
 - No raw SMS leaves the phone: release builds have no internet permission and Android backup is off.
 - Bills and planned savings remind the user until dealt with.
 
-Not goals: moving or holding money, lending, selling data. Later: banks, backup and sync, iPhone.
+Not goals: moving or holding money, lending, selling data. Later: more banks, backup and sync, iPhone.
 
 ## Behaviour
 
@@ -26,7 +26,7 @@ Not goals: moving or holding money, lending, selling data. Later: banks, backup 
 3. Import everything.
 Then ask for SMS and notification access, then optional expected income. Declining SMS means manual mode.
 
-**Past messages.** Imported transactions never notify and are never labelled automatically. The user may:
+**Past messages.** Imported transactions never notify, and only airtime and bundles are labelled automatically. The user may:
 - label them one at a time;
 - when labelling a recipient or sender, tick "also label N past transactions";
 - choose from the list of already labelled recipients and senders, and apply their labels to past ones.
@@ -44,11 +44,16 @@ A single record can be changed without touching the rule.
 | Send, till, paybill, airtime | Spending |
 | Receive | Income |
 | Fees, Fuliza access fee | Fees, shown separately from spending |
-| M-Shwari, KCB M-Pesa, own accounts, agent deposit, Fuliza loan and repayment | Neither |
+| Ziidi, M-Shwari, KCB M-Pesa, own accounts, agent deposit, Fuliza loan and repayment | Neither |
 | Withdrawal | Neither: it is still the user's cash. Home shows how much is not yet recorded as cash spending |
 | Reversal | Cancels the original, whichever arrives first |
 
 Duplicates are detected by transaction code and kind, because a Fuliza notice repeats the payment's code.
+Airtime, data bundles and Safaricom offers are filed under Airtime/Bundles without asking, unless the user chose something else.
+
+Bank messages name the business behind a shared paybill, add card payments, and show which transfers are between the user's
+own accounts. They are matched to M-Pesa by its code, and PesaLink reports by amount, account and time.
+
 Paybills are matched on business and account together. M-Pesa messages give the business *name*, not
 its number, so the name is what is matched.
 Confirmed messages that match no pattern are listed for review. Raw text is stored only for those.

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { displayName } from '../../core/mpesa/party';
 import { type LabelledParty, applyRuleToPast, listLabelledWithPast } from '../../data/labels';
 import { change, useQuery } from '../../platform/database';
 import { Button, Empty, Icon, LinkButton, Row, Screen, T } from '../../ui/kit';
@@ -40,15 +41,16 @@ export default function SavedLabels() {
         {parties.map((party) => {
           const key = keyOf(party);
           const on = chosen.has(key);
+          const name = displayName({ kind: party.partyKind, name: party.partyName, detail: party.partyDetail, via: party.partyVia });
           const labelName = party.own ? 'Your own account' : party.purposeName;
           return (
             <Row
               key={key}
               left={<Icon name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? theme.accent : theme.muted} />}
-              title={party.partyName}
+              title={name}
               detail={`${party.direction === 'in' ? 'Money from them' : 'Payments to them'}: ${labelName}`}
               value={String(party.count)}
-              accessibilityLabel={`${party.partyName}, ${labelName}, ${party.count} transactions, ${on ? 'selected' : 'not selected'}`}
+              accessibilityLabel={`${name}, ${labelName}, ${party.count} transactions, ${on ? 'selected' : 'not selected'}`}
               onPress={() => toggle(key)}
             />
           );
